@@ -48,6 +48,27 @@ portal correlation.
 Both modes are therefore re-verified on the customer path as of 2026-07-20:
 in-path (guardrails) and out-of-path (behavioral tool-call block).
 
+### Guide walkthrough from the published repo (2026-07-20)
+
+After publishing, the customer guide was executed **verbatim** from a brand-new
+directory - `git clone` from GitHub, `python -m venv`, activate,
+`pip install ".[inpath]"`, then both examples - on the machine's default Python
+(3.14). Every documented step worked as written:
+
+| Guide step | Result |
+|---|---|
+| `git clone` from the public repo | PASS |
+| `python -m venv .venv` + activate | PASS (Python 3.14.3) |
+| `pip install ".[inpath]"` | PASS |
+| Verify import -> `0.1.0` | PASS |
+| 6A in-path example | PASS - benign answered; injection blocked, Event `<agent>-1784725658-jw50p9` |
+| 6B out-of-path example | PASS - malicious `shell_exec` blocked before execution, Event `<agent>-1784725676-g05jvs` |
+
+One cosmetic issue found and documented: on Python 3.14 `requests` prints
+`RequestsDependencyWarning` because `charset_normalizer` has no 3.14 build
+(confirmed it cannot be installed there). Functionality is unaffected. The guide
+now recommends Python 3.12/3.13 and documents the warning in troubleshooting.
+
 **Tool-array note.** LangChain agents send only the tools you register (1-2 in
 these examples), so they are unaffected by the Radware in-path latency issue seen
 with agent platforms that attach ~32 tools per request.

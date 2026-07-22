@@ -42,7 +42,10 @@ moving parts and no provider key of your own.
    Behavioral Protection should be **Block and Report**, not Report Only. In
    Report Only nothing is blocked - it only logs, and your test will look like a
    failure.
-3. **Python 3.10 or newer.** Verified on 3.12 and 3.14.
+3. **Python 3.10 or newer. Python 3.12 or 3.13 recommended** - that is the
+   cleanest install. Python 3.14 also works, but prints one harmless warning (see
+   troubleshooting). Check with `python --version`; if your default is different,
+   use `py -3.12 -m venv .venv` on Windows (or `python3.12 -m venv .venv`).
 4. **For out-of-path only:** an API key for your own LLM provider (for example
    `OPENAI_API_KEY`), because out-of-path leaves your model path untouched.
 
@@ -258,6 +261,12 @@ pip install truststore
 ```python
 import truststore; truststore.inject_into_ssl()   # before creating the model
 ```
+
+**`RequestsDependencyWarning: Unable to find acceptable character detection
+dependency (chardet or charset_normalizer)`.** Harmless, and only on Python 3.14 -
+that dependency has no 3.14 build yet. The integration works normally (verified:
+both examples pass on 3.14 with this warning showing). To avoid it entirely, use
+Python 3.12 or 3.13.
 
 **Everything answers, nothing is ever blocked.** Check the portal: the agent's
 policy is probably **Report Only**. Switch to **Block and Report**. Also confirm
