@@ -1,0 +1,110 @@
+# LangChain x Radware Agentic AI Protection
+
+> **STATUS: live-validated 2026-07-12** against Radware staging - full guardrail
+> + behavioral matrix, both modes: **22 PASS, 2 RADWARE_PORTAL_REVIEW
+> (agent-policy, not connector), 0 failures** (`docs/validation.md`).
+
+Protect agents built with **LangChain 1.x** (`create_agent`, LangGraph, LCEL)
+using **Radware Agentic AI Protection** - AI Guardrails on prompts and
+responses plus Behavioral Protection on tool calls, with enforcement events in
+the Radware portal. Pick the mode that fits your stack; use exactly one per
+deployment.
+
+## Two modes
+
+| | **In-path** | **Out-of-path** |
+|---|---|---|
+| How | Point an OpenAI-compatible chat model at the Radware proxy base URL with an `sk-rdwr` key | Add `RadwareAgenticProtection` middleware to `create_agent`; your model path is untouched |
+| Providers | OpenAI-compatible (the model is served via Radware to the provider configured in the portal) | **Any** provider (Anthropic, OpenAI, Bedrock, Ollama, ...) |
+| Blocks | Prompt, response, and tool decisions handled transparently; a block arrives as a normal message | Middleware inspects prompt (`before_model`), response (`after_model`), and every tool call (`wrap_tool_call`) and can stop the run |
+| Failure | Fail-closed by construction (the LLM call itself fails) | Fail-close by default; `fail_mode="open"` is an explicit, flagged opt-in |
+| Setup | `protected_chat_openai(...)` | `middleware=[RadwareAgenticProtection(...)]` |
+
+## Install
+
+Not on public PyPI yet - install from the repository (Python 3.10+; verified on
+3.12 and 3.14):
+
+```bash
+git clone https://github.com/Radware/langchain-radware-agentic-protection.git
+cd langchain-radware-agentic-protection
+python -m venv .venv && .venv\Scripts\activate     # macOS/Linux: source .venv/bin/activate
+
+pip install .              # out-of-path (no extra dependencies)
+pip install ".[inpath]"    # in-path (adds langchain-openai)
+```
+
+Verify: `python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"`
+-> `0.1.0`. Full walkthrough: [docs/customer-guide.md](docs/customer-guide.md).
+
+## In-path (one line changes)
+
+```python
+from langchain.agents import create_agent
+from langchain_radware_agentic_protection import protected_chat_openai, is_blocked_message
+
+model = protected_chat_openai(model="gpt-4o")     # key from $RADWARE_IN_PATH_API_KEY
+agent = create_agent(model, tools=[...])
+result = agent.invoke({"messages": [("user", "hello")]})
+
+# a blocked interaction returns a normal message carrying the Radware decision
+if is_blocked_message(result["messages"][-1]):
+    ...
+```
+
+## Out-of-path (any provider; middleware enforces)
+
+```python
+from langchain.agents import create_agent
+from langchain_openai import ChatOpenAI
+from langchain_radware_agentic_protection import RadwareAgenticProtection
+
+agent = create_agent(
+    ChatOpenAI(model="gpt-4o"),                    # your normal model, untouched
+    tools=[read_ticket, shell_exec],
+    middleware=[RadwareAgenticProtection(          # key from $RADWARE_OUT_OF_PATH_API_KEY
+        user_identifier="support-agent-prod-1",
+        fail_mode="close",
+    )],
+)
+# a poisoned tool call is blocked BEFORE it executes; the agent gets a
+# security ToolMessage instead. Prompt- and response-stage blocks end the run
+# with the Radware security message.
+```
+
+## How out-of-path maps to LangChain middleware
+
+- `before_model` - inspects the latest user prompt + prior context (prompt stage). A block short-circuits to `end` with the security message.
+- `after_model` - inspects the model's final text (response stage). A block removes the unsafe message and replaces it. Tool-planning turns are skipped here (the tool stage owns them).
+- `wrap_tool_call` - inspects `ToolName` + `ArgsInput` against the tool's schema **before** the tool runs; a block returns a security `ToolMessage` and the tool never executes.
+
+`UserIdentifier` (default `langchain-agent-<host>`) identifies the agent
+instance in the Radware portal so events correlate. The out-of-path portal
+User Name is populated from this field.
+
+## Get a key
+
+At [console.radwarecloud.com](https://console.radwarecloud.com) create a
+**Homegrown Agent** - In-Path Enforcement (choose your provider) for in-path,
+or Out-of-Path for out-of-path - and copy the `sk-rdwr-...` key (**shown once**).
+
+## Repo layout
+
+- `src/langchain_radware_agentic_protection/` - the package (`client.py` digester,
+  `middleware.py` out-of-path, `inpath.py` in-path helpers).
+- `docs/` - platform analysis, customer guide, per-surface integration guides
+  (`docs/integrations/`), troubleshooting, fail-open/fail-close, validation.
+- `examples/` - runnable in-path and out-of-path agents.
+- `scripts/validate_live.py` - the live matrix (internal SE tooling).
+- `tests/` - unit tests (verdict normalization, block detection, middleware wiring).
+
+## Test
+
+```bash
+pip install -e ".[inpath,test]"
+pytest -q
+```
+
+## License
+
+MIT (pending Radware legal confirmation).

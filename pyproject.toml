@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langchain-radware-agentic-protection"
+version = "0.1.0"
+description = "Protect LangChain agents with Radware Agentic AI Protection (in-path proxy or out-of-path middleware)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Radware" }]
+maintainers = [{ name = "Sean Ramati" }]
+keywords = ["langchain", "security", "guardrails", "radware", "llm", "agents"]
+dependencies = [
+    "langchain>=1.0",
+]
+
+[project.optional-dependencies]
+inpath = ["langchain-openai>=1.0"]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://www.radware.com"
+Provisioning = "https://console.radwarecloud.com"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
