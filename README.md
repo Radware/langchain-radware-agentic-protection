@@ -35,7 +35,11 @@ pip install ".[inpath]"    # in-path (adds langchain-openai)
 ```
 
 Verify: `python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"`
--> `0.1.0`. Full walkthrough: [docs/customer-guide.md](docs/customer-guide.md).
+-> `0.1.0`.
+
+**Full walkthrough:** [docs/customer-guide.md](docs/customer-guide.md), also available
+as the Radware-branded guide
+[LangChain-Radware-Integration-Guide.docx](docs/LangChain-Radware-Integration-Guide.docx).
 
 ## In-path (one line changes)
 
