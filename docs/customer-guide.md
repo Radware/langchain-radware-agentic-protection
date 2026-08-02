@@ -21,12 +21,27 @@ Time required: about 15 minutes. Everything is copy-paste.
 |---|---|---|
 | How it works | Your model calls travel *through* Radware | Your model path is untouched; Radware inspects around it |
 | You change | The model object (one line) | Add one middleware to `create_agent` |
-| Providers | OpenAI-compatible, via Radware | Any (Anthropic, OpenAI, Bedrock, Ollama, ...) |
+| Providers | OpenAI, Anthropic, Google, or a custom provider - selected in the Radware base URL | Any provider your code already uses (Anthropic, OpenAI, Bedrock, Ollama, ...) |
 | Keys you need | **Radware key only** | Radware key **+ your own LLM provider key** |
 | Fails | Closed by construction | Configurable, defaults to closed |
 
-**Start with in-path** if your model is OpenAI-compatible - it needs the fewest
-moving parts and no provider key of your own.
+**Start with in-path** - it needs the fewest moving parts and no provider key of
+your own.
+
+**In-path is not OpenAI-only.** The Radware in-path base URL ends in a provider
+segment:
+
+```
+https://api.agentic.radwarecto.com/v1/<provider>     # openai | anthropic | google | <your-custom-provider>
+```
+
+Radware forwards to the provider you configured for that agent in the portal
+(for a custom provider you supply its name, base URL and key when creating the
+agent). `protected_chat_openai()` targets `openai` by default; pass
+`provider="anthropic"` (or `google`, or your custom name) to point at a different
+segment, and pair it with the chat model class that speaks that provider's API.
+Our published validation covers the OpenAI path - validate your own provider
+before relying on it in production.
 
 > Do not enable both modes in one deployment. Pick one.
 

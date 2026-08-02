@@ -18,6 +18,7 @@ Live-validated 2026-07-12 (see [../validation.md](../validation.md)): 22 PASS,
 guardrail + behavioral matrix in both modes.
 
 **In-path vs out-of-path in one line:** in-path routes the model through Radware
-(one-line model swap, OpenAI-compatible); out-of-path keeps your model and adds
+(one-line model swap; the base URL's provider segment selects openai, anthropic,
+google or a custom provider); out-of-path keeps your model and adds
 `RadwareAgenticProtection` middleware (any provider, blocks at prompt/response/tool
 stages).

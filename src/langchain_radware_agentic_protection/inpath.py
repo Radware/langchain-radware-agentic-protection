@@ -1,9 +1,15 @@
 """Radware Agentic AI Protection - in-path helpers for LangChain.
 
-In-path is configuration: point the OpenAI-compatible chat model at the
-Radware proxy base URL with the sk-rdwr key. Radware enforces Guardrails +
-Behavioral protection and forwards to the LLM provider configured for your
-agent in the Radware portal. Fail-closed by construction.
+In-path is configuration: point the chat model at the Radware proxy base URL
+with the sk-rdwr key. Radware enforces Guardrails + Behavioral protection and
+forwards to the LLM provider configured for your agent in the Radware portal.
+Fail-closed by construction.
+
+In-path is NOT OpenAI-only. The base URL ends in a provider segment -
+`<host>/v1/<provider>` where provider is openai | anthropic | google | a custom
+provider name. `protected_chat_openai()` builds a ChatOpenAI against the
+`openai` segment (the common case); pass `provider=` to target another segment
+and pair it with the chat model class that speaks that provider's API.
 
 `protected_chat_openai()` builds a correctly-configured ChatOpenAI so users
 don't hand-assemble the base URL (trailing slashes / double /v1 are the

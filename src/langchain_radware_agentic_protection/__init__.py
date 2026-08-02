@@ -2,7 +2,8 @@
 
 Two modes - use exactly ONE per deployment:
 
-In-path (OpenAI-compatible providers, via the Radware proxy):
+In-path (via the Radware proxy; provider segment selects openai | anthropic |
+google | a custom provider):
 
     from langchain_radware_agentic_protection import protected_chat_openai
     model = protected_chat_openai(model="gpt-4o")   # key from $RADWARE_IN_PATH_API_KEY

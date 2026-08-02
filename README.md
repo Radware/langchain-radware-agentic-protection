@@ -14,8 +14,8 @@ deployment.
 
 | | **In-path** | **Out-of-path** |
 |---|---|---|
-| How | Point an OpenAI-compatible chat model at the Radware proxy base URL with an `sk-rdwr` key | Add `RadwareAgenticProtection` middleware to `create_agent`; your model path is untouched |
-| Providers | OpenAI-compatible (the model is served via Radware to the provider configured in the portal) | **Any** provider (Anthropic, OpenAI, Bedrock, Ollama, ...) |
+| How | Point your chat model at the Radware proxy base URL with an `sk-rdwr` key | Add `RadwareAgenticProtection` middleware to `create_agent`; your model path is untouched |
+| Providers | **OpenAI, Anthropic, Google, or a custom provider** - chosen by the provider segment of the base URL (`/v1/<provider>`); Radware forwards to the provider configured for that agent in the portal | **Any** provider your code already uses (Anthropic, OpenAI, Bedrock, Ollama, ...) |
 | Blocks | Prompt, response, and tool decisions handled transparently; a block arrives as a normal message | Middleware inspects prompt (`before_model`), response (`after_model`), and every tool call (`wrap_tool_call`) and can stop the run |
 | Failure | Fail-closed by construction (the LLM call itself fails) | Fail-close by default; `fail_mode="open"` is an explicit, flagged opt-in |
 | Setup | `protected_chat_openai(...)` | `middleware=[RadwareAgenticProtection(...)]` |
