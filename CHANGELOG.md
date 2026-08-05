@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.1.0] - 2026-08-03
+
+First public release.
+
+### Added
+- Platform validation across operating systems: every install path in the
+  customer guide executed on a clean machine on both Windows 11 (Python 3.14.3)
+  and Ubuntu 22.04.5 LTS (Python 3.10.12) - clone, environment, activation,
+  install, import check, and the full test suite (41 passed). Recorded in
+  [docs/validation.md](docs/validation.md).
+- Linux prerequisite step: `apt-get install python3-venv python3-pip git`, which
+  a clean Ubuntu requires before `python3 -m venv`.
+- `SECURITY.md` - vulnerability disclosure, key handling, fail-close semantics.
+- Radware-branded integration guide as both DOCX and PDF.
+
+### Changed
+- Customer guide rewritten for first-time deployment: separate, self-contained
+  install sections per operating system (Windows / Linux / macOS) instead of one
+  mixed block; each step states which application to open and what the command
+  does; the two install options are separate blocks rather than commented
+  alternatives.
+- Both deploy sections restructured into explicit parts - run the shipped demo to
+  prove protection works, then apply a before/after change to your own agent, with
+  the full listing kept at the end for reference only.
+- Corrected the in-path provider description throughout: in-path is **not**
+  OpenAI-only. The Radware base URL ends in a provider segment
+  (`/v1/<provider>`) supporting OpenAI, Anthropic, Google, or a custom provider.
+
 ## [Unreleased]
 
 ### Added

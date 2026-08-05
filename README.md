@@ -22,24 +22,50 @@ deployment.
 
 ## Install
 
-Not on public PyPI yet - install from the repository (Python 3.10+; verified on
-3.12 and 3.14):
+Not on public PyPI yet - install from the repository. Python 3.10 or newer.
+Validated on **Windows 11** and **Ubuntu 22.04 LTS**.
 
-```bash
+**Windows** - in PowerShell:
+
+```powershell
 git clone https://github.com/Radware/langchain-radware-agentic-protection.git
 cd langchain-radware-agentic-protection
-python -m venv .venv && .venv\Scripts\activate     # macOS/Linux: source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
 
-pip install .              # out-of-path (no extra dependencies)
+**Linux / macOS** - in your terminal. On a clean Ubuntu, install the
+prerequisites first (`venv` and `pip` are not preinstalled):
+
+```bash
+sudo apt-get update && sudo apt-get install -y python3-venv python3-pip git
+git clone https://github.com/Radware/langchain-radware-agentic-protection.git
+cd langchain-radware-agentic-protection
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Then, on any OS, install **one** of these - whichever mode you chose:
+
+```bash
 pip install ".[inpath]"    # in-path (adds langchain-openai)
 ```
 
-Verify: `python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"`
--> `0.1.0`.
+```bash
+pip install .              # out-of-path (no extra dependencies)
+```
 
-**Full walkthrough:** [docs/customer-guide.md](docs/customer-guide.md), also available
-as the Radware-branded guide
-[LangChain-Radware-Integration-Guide.docx](docs/LangChain-Radware-Integration-Guide.docx).
+Verify (prints `0.1.0`):
+
+```bash
+python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
+```
+
+**Full walkthrough:** [docs/customer-guide.md](docs/customer-guide.md) (also
+provided as a branded PDF,
+[docs/LangChain-Radware-Integration-Guide.pdf](docs/LangChain-Radware-Integration-Guide.pdf),
+and as
+[DOCX](docs/LangChain-Radware-Integration-Guide.docx)).
 
 ## In-path (one line changes)
 

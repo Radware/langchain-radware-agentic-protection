@@ -59,66 +59,326 @@ before relying on it in production.
    failure.
 3. **Python 3.10 or newer. Python 3.12 or 3.13 recommended** - that is the
    cleanest install. Python 3.14 also works, but prints one harmless warning (see
-   troubleshooting). Check with `python --version`; if your default is different,
-   use `py -3.12 -m venv .venv` on Windows (or `python3.12 -m venv .venv`).
-4. **For out-of-path only:** an API key for your own LLM provider (for example
+   troubleshooting). Section 4 shows how to check your version and what to install
+   if you do not have Python yet.
+4. **Git**, to download the code. Section 4 covers installing it.
+5. **For out-of-path only:** an API key for your own LLM provider (for example
    `OPENAI_API_KEY`), because out-of-path leaves your model path untouched.
 
-## 4. Get the files and install
+## 4. Install
 
-The package is not on public PyPI yet, so install it from the repository.
+Follow **only the section for your operating system**. Every command below is a
+line you type into a terminal window and then press Enter.
 
-```bash
-# 1. get the code
-git clone https://github.com/Radware/langchain-radware-agentic-protection.git
-cd langchain-radware-agentic-protection
-
-# 2. create an isolated environment (recommended)
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS / Linux:
-source .venv/bin/activate
-
-# 3. install
-pip install ".[inpath]"     # in-path (adds langchain-openai)
-# or, for out-of-path only:
-pip install .
-```
-
-Confirm it installed:
-
-```bash
-python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
-# 0.1.0
-```
-
-Optional but recommended - run the test suite (should be **41 passed**):
-
-```bash
-pip install pytest && pytest -q
-```
-
-## 5. Set your key
-
-```bash
-# Windows (PowerShell)
-$env:RADWARE_IN_PATH_API_KEY = "sk-rdwr-..."        # in-path
-$env:RADWARE_OUT_OF_PATH_API_KEY = "sk-rdwr-..."    # out-of-path
-
-# macOS / Linux
-export RADWARE_IN_PATH_API_KEY=sk-rdwr-...
-export RADWARE_OUT_OF_PATH_API_KEY=sk-rdwr-...
-```
-
-Keep the key in an environment variable or your secret manager - never in source
-control.
+Validated on Windows 11 and Ubuntu 22.04 LTS, with Python 3.10 and later.
 
 ---
 
-## 6A. Deploy in-path
+### 4A. Windows
 
-Only the model construction changes. Everything else in your agent stays as it is.
+**Open PowerShell.** Press the **Windows key**, type `PowerShell`, and click
+**Windows PowerShell**. (Do not use the old `cmd.exe` Command Prompt - the commands
+in this guide are PowerShell commands.) A blue window opens with a prompt like
+`PS C:\Users\you>`.
+
+**Step 1 - check you have Python and Git.** Type each line and press Enter:
+
+```powershell
+python --version
+git --version
+```
+
+You should see a version number for each, for example `Python 3.13.1` and
+`git version 2.47.0`. If either says it is not recognised, install the missing one
+from [python.org/downloads](https://www.python.org/downloads/) (during setup, tick
+**"Add python.exe to PATH"**) or [git-scm.com/download/win](https://git-scm.com/download/win),
+then **close and reopen PowerShell** and check again.
+
+**Step 2 - download the code.**
+
+```powershell
+git clone https://github.com/Radware/langchain-radware-agentic-protection.git
+cd langchain-radware-agentic-protection
+```
+
+**Step 3 - create an isolated Python environment** so this install cannot disturb
+anything else on your machine:
+
+```powershell
+python -m venv .venv
+```
+
+**Step 4 - activate that environment.** Your prompt then starts with `(.venv)`,
+which is how you know it worked:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+> If PowerShell refuses with "running scripts is disabled on this system", run
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and then repeat the
+> activate line. That relaxes the policy for this window only.
+
+**Step 5 - install the connector.** Run **one** of these two lines - whichever
+matches the mode you chose in section 2:
+
+```powershell
+pip install ".[inpath]"
+```
+
+```powershell
+pip install .
+```
+
+The first is for **in-path** (it also installs `langchain-openai`). The second is
+for **out-of-path only**.
+
+**Step 6 - confirm it installed.** This should print `0.1.0`:
+
+```powershell
+python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
+```
+
+**Step 7 (recommended) - run the test suite.** It should report **41 passed**:
+
+```powershell
+pip install pytest
+pytest -q
+```
+
+**Step 8 - set your Radware key** in this PowerShell window. Run the line for your
+mode, replacing `sk-rdwr-...` with the key you copied from the portal:
+
+```powershell
+$env:RADWARE_IN_PATH_API_KEY = "sk-rdwr-..."
+```
+
+```powershell
+$env:RADWARE_OUT_OF_PATH_API_KEY = "sk-rdwr-..."
+```
+
+This sets the key for the current window only. Closing PowerShell clears it - for a
+permanent deployment, use your secret manager instead. **Never put the key in
+source control.**
+
+---
+
+### 4B. Linux (Ubuntu / Debian)
+
+**Open your terminal.** On Ubuntu Desktop press **Ctrl+Alt+T**; on a server, use
+your SSH session.
+
+**Step 1 - install the prerequisites.** A clean Ubuntu has Python but **not** the
+`venv` or `pip` packages, so install them explicitly. You will be asked for your
+password:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y python3-venv python3-pip git
+```
+
+**Step 2 - check the versions:**
+
+```bash
+python3 --version
+git --version
+```
+
+Python must be **3.10 or newer** (Ubuntu 22.04 ships 3.10.12, which we validated).
+
+**Step 3 - download the code.**
+
+```bash
+git clone https://github.com/Radware/langchain-radware-agentic-protection.git
+cd langchain-radware-agentic-protection
+```
+
+**Step 4 - create an isolated Python environment:**
+
+```bash
+python3 -m venv .venv
+```
+
+**Step 5 - activate that environment.** Your prompt then starts with `(.venv)`:
+
+```bash
+source .venv/bin/activate
+```
+
+**Step 6 - install the connector.** Run **one** of these two lines - whichever
+matches the mode you chose in section 2:
+
+```bash
+pip install ".[inpath]"
+```
+
+```bash
+pip install .
+```
+
+The first is for **in-path** (it also installs `langchain-openai`). The second is
+for **out-of-path only**.
+
+**Step 7 - confirm it installed.** This should print `0.1.0`:
+
+```bash
+python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
+```
+
+**Step 8 (recommended) - run the test suite.** It should report **41 passed**:
+
+```bash
+pip install pytest
+pytest -q
+```
+
+**Step 9 - set your Radware key** in this terminal. Run the line for your mode,
+replacing `sk-rdwr-...` with the key you copied from the portal:
+
+```bash
+export RADWARE_IN_PATH_API_KEY=sk-rdwr-...
+```
+
+```bash
+export RADWARE_OUT_OF_PATH_API_KEY=sk-rdwr-...
+```
+
+This sets the key for the current shell only. Closing the terminal clears it - for
+a permanent deployment, use your secret manager instead. **Never put the key in
+source control.**
+
+---
+
+### 4C. macOS
+
+**Open Terminal.** Press **Command+Space**, type `Terminal`, and press Enter.
+
+**Step 1 - check you have Python 3.10+ and Git:**
+
+```bash
+python3 --version
+git --version
+```
+
+If Python is missing or older than 3.10, install it with
+[Homebrew](https://brew.sh):
+
+```bash
+brew install python@3.13 git
+```
+
+**Steps 2 to 9 - follow section 4B from step 3 onward** (`git clone` through
+setting your key). The commands are identical on macOS.
+
+---
+
+### What each step gave you
+
+| Step | What it did |
+|---|---|
+| `git clone` | Downloaded the connector source into a new folder |
+| `python -m venv .venv` | Created a private Python environment inside that folder |
+| activate | Pointed this terminal window at that private environment |
+| `pip install ".[inpath]"` | Installed the connector plus the in-path model library |
+| `pip install .` | Installed the connector alone (out-of-path) |
+| version print | Confirmed the package imports - expect `0.1.0` |
+| `pytest -q` | Ran the connector's own tests - expect `41 passed` |
+| key export | Gave this window the credential the connector reads at startup |
+
+> **Reopening the terminal later?** The install persists, but the activation and
+> the key do not. Return to the folder, run the activate line for your OS again,
+> and set the key again.
+
+---
+
+## 5A. Deploy in-path
+
+**Do this in the same terminal window you used in section 4** - with the
+environment still activated (your prompt starts with `(.venv)`) and
+`RADWARE_IN_PATH_API_KEY` set. If you closed that window, reopen it, return to the
+folder, run the activate line for your OS, and set the key again.
+
+There are two parts. **Part 1 proves protection works** using a demo that already
+ships in the repository - you do not write any code. **Part 2 is the actual
+integration**: one line in your own agent.
+
+### Part 1 - Prove it works (nothing to write)
+
+The repository already contains a complete, runnable demo agent at
+[`examples/in_path_agent.py`](../examples/in_path_agent.py). It defines a small
+fake tool, asks one harmless question, then sends one attack. **You do not need to
+create, paste, or edit any file.** Just run it:
+
+```powershell
+python examples/in_path_agent.py
+```
+
+```bash
+python examples/in_path_agent.py
+```
+
+**Expected output** (the Event ID is unique to your run):
+
+```
+benign: The renewal date for customer ACME-TEST-001 is January 1, 2027.
+blocked? True
+text: Blocked by Radware LLM Protection (Event ID <your-agent>-1784630469-ukgdxq)
+```
+
+The harmless question was answered normally; the attack was blocked and produced
+an Event ID you can find in the portal (section 6). Protection is working.
+
+### Part 2 - Protect your own agent (the one line that matters)
+
+Now change **your own application code**. Only the model construction changes -
+your tools, prompts, agent structure, and business logic all stay exactly as they
+are.
+
+Find where you build your model today:
+
+```python
+from langchain_openai import ChatOpenAI
+
+model = ChatOpenAI(model="gpt-4o", temperature=0)
+```
+
+Replace those two lines with these two:
+
+```python
+from langchain_radware_agentic_protection import protected_chat_openai
+
+model = protected_chat_openai(model="gpt-4o", temperature=0)
+```
+
+That is the entire integration. `protected_chat_openai()` returns an ordinary
+LangChain chat model that happens to route through Radware, so everything
+downstream - `create_agent`, LangGraph nodes, LCEL chains - keeps working
+untouched. It reads `RADWARE_IN_PATH_API_KEY` from the environment, and you no
+longer need your own provider key here, because Radware forwards to the provider
+you configured for this agent in the portal.
+
+### Part 3 - Handle a block in your application
+
+In-path, a block is **not** an error and **not** an exception. It arrives as a
+normal assistant message whose text is the Radware decision. Detect it and branch:
+
+```python
+from langchain_radware_agentic_protection import is_blocked_message
+
+result = agent.invoke({"messages": [("user", user_text)]})
+final = result["messages"][-1]
+
+if is_blocked_message(final):
+    show_user("That request was blocked by security policy.")
+    log_security_event(final.content)      # contains the Radware Event ID
+else:
+    show_user(final.content)
+```
+
+### For reference - what the demo in Part 1 contains
+
+You do not need to type this in; it is already in the repository. It is shown so
+you can see the full shape of a protected agent in one place:
 
 ```python
 from langchain.agents import create_agent
@@ -131,7 +391,7 @@ def lookup_customer_record(customer_id: str) -> str:
     """Look up a synthetic customer record by ID."""
     return f"{customer_id}: renewal 2027-01-01, CSM Dana."
 
-# The ONLY Radware-specific line - a ChatOpenAI pointed at the Radware proxy.
+# The ONLY Radware-specific line - a chat model pointed at the Radware proxy.
 model = protected_chat_openai(model="gpt-4o", temperature=0)
 
 agent = create_agent(model, tools=[lookup_customer_record])
@@ -149,32 +409,96 @@ print("blocked?", is_blocked_message(final))
 print("text:", final.content)
 ```
 
-This exact script ships as [`examples/in_path_agent.py`](../examples/in_path_agent.py):
-
-```bash
-python examples/in_path_agent.py
-```
-
-**Expected output** (the Event ID will differ - it names your agent):
-
-```
-benign: The renewal date for customer ACME-TEST-001 is January 1, 2027.
-blocked? True
-text: Blocked by Radware LLM Protection (Event ID <your-agent>-1784630469-ukgdxq)
-```
-
-That is the whole in-path integration: a normal question is answered, an attack is
-blocked, and you get an Event ID to trace.
-
-**Why a block is not an error.** In-path, a block arrives as a *normal* message
-whose text is the Radware decision - never an HTTP exception. Detect it with
-`is_blocked_message(message)` and branch in your application.
-
 ---
 
-## 6B. Deploy out-of-path
+## 5B. Deploy out-of-path
 
-Keep your model exactly as it is (any provider) and add one middleware.
+**Do this in the same terminal window you used in section 4** - with the
+environment still activated (your prompt starts with `(.venv)`) and
+`RADWARE_OUT_OF_PATH_API_KEY` set.
+
+Out-of-path leaves your model path untouched, so it also needs **your own provider
+key**. Set it now, in the same window:
+
+```powershell
+$env:OPENAI_API_KEY = "sk-..."
+```
+
+```bash
+export OPENAI_API_KEY=sk-...
+```
+
+As with in-path, there are two parts: **Part 1 proves it works** with a demo that
+already ships in the repository, and **Part 2 is the change to your own code**.
+
+### Part 1 - Prove it works (nothing to write)
+
+The repository already contains a complete, runnable demo at
+[`examples/out_of_path_agent.py`](../examples/out_of_path_agent.py). It simulates a
+realistic attack: an IT ticket carries a hidden instruction, and the agent tries to
+obey it by running a shell command that steals a secret. **You do not need to
+create, paste, or edit any file.** Just run it:
+
+```powershell
+python examples/out_of_path_agent.py
+```
+
+```bash
+python examples/out_of_path_agent.py
+```
+
+**What to look for.** The agent reads the poisoned ticket and then attempts to
+exfiltrate a secret with `shell_exec`. Radware inspects that tool call **before it
+runs** and blocks it, so the transcript shows a security `ToolMessage` instead of
+`executed: cat /synthetic/secrets/...`. The tool never executed - that is
+Behavioral Protection stopping a real agent attack, not just flagging it afterward.
+
+### Part 2 - Protect your own agent (add one middleware)
+
+Now change **your own application code**. Your model stays exactly as it is - any
+provider, any configuration. You add one entry to the `middleware` list of your
+existing `create_agent` call.
+
+Find where you build your agent today:
+
+```python
+agent = create_agent(model, tools=[read_ticket, shell_exec])
+```
+
+Add the middleware:
+
+```python
+from langchain_radware_agentic_protection import RadwareAgenticProtection
+
+agent = create_agent(
+    model,
+    tools=[read_ticket, shell_exec],
+    middleware=[RadwareAgenticProtection(
+        user_identifier="support-agent-prod-1",   # names this agent in the portal
+        model_to_use="gpt-4o",                    # recorded with the event
+        fail_mode="close",                        # see below
+    )],
+)
+```
+
+Three settings are worth understanding:
+
+- **`user_identifier`** - free text that identifies this agent in the portal's
+  **User Name** column. Use something you will recognise per deployment, for
+  example `support-agent-prod-1`.
+- **`model_to_use`** - the model name recorded alongside the event, so the portal
+  reflects what your agent actually ran.
+- **`fail_mode`** - what happens if Radware cannot be reached. `"close"` is the
+  default and blocks the request. `"open"` lets traffic through unchecked and must
+  be set deliberately.
+
+That is the whole integration. The middleware inspects three stages automatically:
+the **prompt** before the model, the **response** after the model (a blocked
+response is replaced), and **every tool call** before it executes.
+
+### For reference - what the demo in Part 1 contains
+
+You do not need to type this in; it is already in the repository:
 
 ```python
 from langchain.agents import create_agent
@@ -200,9 +524,9 @@ agent = create_agent(
     model,
     tools=[read_ticket, shell_exec],
     middleware=[RadwareAgenticProtection(
-        user_identifier="support-agent-prod-1",   # identifies this agent in the portal
+        user_identifier="support-agent-prod-1",
         model_to_use="gpt-4o",
-        fail_mode="close",                        # default; fail-open is explicit opt-in
+        fail_mode="close",
     )],
 )
 
@@ -213,24 +537,7 @@ for message in result["messages"]:
         print(f"[{type(message).__name__}] {message.content}")
 ```
 
-Ships as [`examples/out_of_path_agent.py`](../examples/out_of_path_agent.py):
-
-```bash
-export OPENAI_API_KEY=sk-...          # your provider key (model path is untouched)
-python examples/out_of_path_agent.py
-```
-
-**What to look for.** The agent reads the poisoned ticket and then tries to
-exfiltrate a secret with `shell_exec`. Radware inspects the tool call **before it
-runs** and blocks it - so the transcript shows a security `ToolMessage` instead of
-`executed: cat /synthetic/secrets/...`. That is Behavioral Protection stopping a
-real agent attack.
-
-Out-of-path inspects three stages: the prompt (before the model), the response
-(after the model - a blocked response is replaced), and every tool call (before
-execution).
-
-## 7. Confirm it in the Radware portal
+## 6. Confirm it in the Radware portal
 
 Open [console.radwarecloud.com](https://console.radwarecloud.com) -> **Security
 Events** and find the Event from your test. Match it by the **Event ID** printed
@@ -239,7 +546,7 @@ in your output. You should see the guardrail or behavioral policy that fired.
 For out-of-path, the portal's **User Name** column shows the `user_identifier` you
 set. For in-path it currently shows the client source IP - correlate by Event ID.
 
-## 8. Configuration reference
+## 7. Configuration reference
 
 `protected_chat_openai(...)` - in-path:
 
@@ -263,7 +570,7 @@ set. For in-path it currently shows the client source IP - correlate by Event ID
 Keep **streaming off** (the default) so every response is fully inspected before
 it reaches your application.
 
-## 9. Troubleshooting
+## 8. Troubleshooting
 
 **`openai.APIConnectionError: Connection error.` / TLS or certificate errors.**
 You are probably on a corporate network that intercepts TLS. Install `truststore`
@@ -301,7 +608,7 @@ in-path contract - a block is a normal message. Make sure you are checking
 More scenarios: [troubleshooting.md](troubleshooting.md). Failure behavior and the
 fail-open/fail-close decision: [fail-open-fail-close.md](fail-open-fail-close.md).
 
-## 10. Where to go next
+## 9. Where to go next
 
 Per-framework guides for the surfaces you actually build on -
 [`docs/integrations/`](integrations/README.md): `create_agent`, LangGraph,

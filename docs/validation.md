@@ -1,5 +1,26 @@
 # Validation evidence
 
+## Platform validation 2026-08-03
+
+Every install path published in the customer guide was executed on its own
+operating system, on a clean machine, in the exact order the guide prints it.
+
+| Guide step | Windows 11 (PowerShell) | Ubuntu 22.04.5 LTS |
+|---|---|---|
+| Runtime | Python 3.14.3, git 2.55.0 | Python 3.10.12, git from `apt` |
+| Prerequisites | Python and Git installers | `apt-get install python3-venv python3-pip git` (documented in the guide) |
+| `git clone` | **PASS** | **PASS** |
+| Create environment | **PASS** - `python -m venv .venv` | **PASS** - `python3 -m venv .venv` |
+| Activate | **PASS** - `.venv\Scripts\Activate.ps1` | **PASS** - `source .venv/bin/activate` |
+| `pip install ".[inpath]"` | **PASS** - exit 0 | **PASS** - exit 0; resolves langchain 1.3.14, langchain-core 1.5.3, langchain-openai 1.4.1, openai 2.52.0 |
+| Import check | **PASS** - prints `0.1.0` | **PASS** - prints `0.1.0` |
+| `pytest -q` | **PASS** - **41 passed** | **PASS** - **41 passed** |
+| In-path example | Covered by the 2026-07-12 protection matrix | **PASS** - benign request answered correctly |
+| Missing provider key handled clearly | - | **PASS** - out-of-path without `OPENAI_API_KEY` fails with an explicit `openai.OpenAIError: Missing credentials` |
+
+Python 3.14 prints one harmless `RequestsDependencyWarning` on both platforms;
+see the guide's troubleshooting section.
+
 ## Clean-install re-validation 2026-07-20 (customer path)
 
 Re-ran the deployment exactly as a customer would, from a **fresh virtual
