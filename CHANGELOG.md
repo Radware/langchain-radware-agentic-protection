@@ -1,32 +1,26 @@
 # Changelog
 
-## [0.1.0] - 2026-08-03
-
-First public release.
+## [0.1.1] - 2026-08-19
 
 ### Added
-- Platform validation across operating systems: every install path in the
-  customer guide executed on a clean machine on both Windows 11 (Python 3.14.3)
-  and Ubuntu 22.04.5 LTS (Python 3.10.12) - clone, environment, activation,
-  install, import check, and the full test suite (41 passed). Recorded in
-  [docs/validation.md](docs/validation.md).
-- Linux prerequisite step: `apt-get install python3-venv python3-pip git`, which
-  a clean Ubuntu requires before `python3 -m venv`.
-- `SECURITY.md` - vulnerability disclosure, key handling, fail-close semantics.
-- Radware-branded integration guide as both DOCX and PDF.
+- **Key rotation** - a "Rotate your key" section in the customer guide and README:
+  create the replacement, change the one environment variable, restart (the key is
+  read when the model or middleware object is created), confirm the new key is in
+  force by Event ID attribution moving to the new agent, then retire the old one.
+- `scripts/validate_rotation.py` and `scripts/validate_out_of_path.py` - harnesses
+  for the rotation and out-of-path checks.
 
 ### Changed
-- Customer guide rewritten for first-time deployment: separate, self-contained
-  install sections per operating system (Windows / Linux / macOS) instead of one
-  mixed block; each step states which application to open and what the command
-  does; the two install options are separate blocks rather than commented
-  alternatives.
-- Both deploy sections restructured into explicit parts - run the shipped demo to
-  prove protection works, then apply a before/after change to your own agent, with
-  the full listing kept at the end for reference only.
-- Corrected the in-path provider description throughout: in-path is **not**
-  OpenAI-only. The Radware base URL ends in a provider segment
-  (`/v1/<provider>`) supporting OpenAI, Anthropic, Google, or a custom provider.
+- **Mode guidance corrected.** Out-of-path is now recommended for chat and
+  multi-turn agents: its prompt guardrails inspect the latest user message at any
+  conversation length (validated to 26 turns). In-path remains recommended for
+  single-turn or batch work and for the smallest possible change. In-path prompt
+  guardrail inspection currently applies to the opening message of a conversation;
+  Behavioral Protection is unaffected in both modes.
+- Re-validated from a fresh clone of the published repo: 41 unit tests; in-path
+  benign and block; out-of-path blocking with 1 and 26 turns of context; behavioral
+  block through the live `create_agent` loop; fail-close and fail-open behaviour;
+  rotation attribution proven in both modes.
 
 ## [Unreleased]
 

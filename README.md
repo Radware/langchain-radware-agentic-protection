@@ -20,6 +20,34 @@ deployment.
 | Failure | Fail-closed by construction (the LLM call itself fails) | Fail-close by default; `fail_mode="open"` is an explicit, flagged opt-in |
 | Setup | `protected_chat_openai(...)` | `middleware=[RadwareAgenticProtection(...)]` |
 
+**Which to choose.** For **chat or multi-turn agents** - anything that sends
+conversation history - use **out-of-path**: prompt guardrails inspect the latest
+user message at any conversation length (validated to 26 turns), and your model
+path stays exactly as it is. For **single-turn or batch** work, or when you want
+the smallest change and no provider key of your own, use **in-path**: a one-line
+model swap, fail-closed by construction. In in-path mode, prompt guardrail
+inspection currently applies to the opening message of a conversation - confirm the
+current behaviour for your account with your Radware representative. Behavioral
+Protection on tool calls is unaffected in both modes.
+
+## Rotate your Radware key
+
+The connector reads the key from an environment variable and never stores it, so
+rotation is a one-place change:
+
+1. Create the replacement agent or key in the portal and copy the `sk-rdwr-...` value.
+2. Update `RADWARE_IN_PATH_API_KEY` (or `RADWARE_OUT_OF_PATH_API_KEY`) wherever the
+   secret lives - env var, secret manager, container secret, CI variable.
+3. **Restart the application.** The key is read when the model or middleware object
+   is created; a running process keeps the old key until it is rebuilt.
+4. Confirm the new key is live: trigger a block and check that the **Event ID in
+   Security Events now carries the new agent's name**. Attribution moving is the
+   proof - "nothing broke" is not.
+5. Retire the previous agent or key in the portal and confirm traffic using it no
+   longer succeeds.
+
+Full walkthrough in [docs/customer-guide.md](docs/customer-guide.md) section 7.
+
 ## Install
 
 Not on public PyPI yet - install from the repository. Python 3.10 or newer.
@@ -61,11 +89,9 @@ Verify (prints `0.1.0`):
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
 ```
 
-**Full walkthrough:** [docs/customer-guide.md](docs/customer-guide.md) (also
-provided as a branded PDF,
-[docs/LangChain-Radware-Integration-Guide.pdf](docs/LangChain-Radware-Integration-Guide.pdf),
-and as
-[DOCX](docs/LangChain-Radware-Integration-Guide.docx)).
+**Full walkthrough:** [docs/customer-guide.md](docs/customer-guide.md), also available
+as the Radware-branded guide
+[LangChain-Radware-Integration-Guide.docx](docs/LangChain-Radware-Integration-Guide.docx).
 
 ## In-path (one line changes)
 

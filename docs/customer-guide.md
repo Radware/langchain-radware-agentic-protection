@@ -11,9 +11,17 @@ Time required: about 15 minutes. Everything is copy-paste.
 - **AI Guardrails** on prompts and responses: prompt injection, PII, sensitive
   business data, harmful content, blocked topics, brand protection.
 - **Behavioral Protection** on tool calls - a malicious tool call is blocked
-  **before it executes**.
+  **before it executes**, at any point in a conversation.
 - Every enforcement decision creates an **Event** in the Radware portal, and the
   **Event ID** is surfaced to your application.
+
+> **Prompt guardrails and conversation length.** In **out-of-path** mode, prompt
+> guardrails inspect the latest user message however long the conversation is -
+> validated to 26 turns. In **in-path** mode, prompt guardrail inspection currently
+> applies to the opening message of a conversation; coverage for later messages is
+> being expanded, so confirm the current behaviour for your account with your
+> Radware representative before relying on in-path prompt guardrails as your only
+> control. Behavioral Protection is unaffected in both modes.
 
 ## 2. Choose one mode (exactly one per deployment)
 
@@ -25,8 +33,17 @@ Time required: about 15 minutes. Everything is copy-paste.
 | Keys you need | **Radware key only** | Radware key **+ your own LLM provider key** |
 | Fails | Closed by construction | Configurable, defaults to closed |
 
-**Start with in-path** - it needs the fewest moving parts and no provider key of
-your own.
+**Which one should you choose?**
+
+- **Building a chat or multi-turn agent** - anything that sends conversation
+  history, which is most agents - choose **out-of-path**. It gives full prompt
+  guardrail coverage at any conversation length, plus tool-call protection, and
+  leaves your model path and provider exactly as they are.
+- **Single-turn or batch work** (classification, extraction, one-shot generation),
+  or you want the smallest possible change and no provider key of your own - choose
+  **in-path**. It is a one-line model swap and is fail-closed by construction.
+
+Both modes block malicious tool calls before they execute.
 
 **In-path is not OpenAI-only.** The Radware in-path base URL ends in a provider
 segment:
@@ -546,7 +563,54 @@ in your output. You should see the guardrail or behavioral policy that fired.
 For out-of-path, the portal's **User Name** column shows the `user_identifier` you
 set. For in-path it currently shows the client source IP - correlate by Event ID.
 
-## 7. Configuration reference
+## 7. Rotate your key
+
+Rotate whenever a key may have been exposed - pasted into a chat or ticket,
+committed, screenshotted, or held by someone who has left - and on whatever
+schedule your policy requires. A Radware key is shown **once** at agent creation,
+so a compromised key cannot be looked up again; it has to be replaced.
+
+**Step 1 - create the replacement.** In
+[console.radwarecloud.com](https://console.radwarecloud.com), create a new
+Homegrown Agent (or a new key on the existing one) and copy the `sk-rdwr-...`
+value.
+
+**Step 2 - change it in one place.** The connector never stores the key itself; it
+reads the environment variable you configured. Update that value and nothing else:
+
+```powershell
+$env:RADWARE_IN_PATH_API_KEY = "sk-rdwr-<new key>"
+```
+
+```bash
+export RADWARE_IN_PATH_API_KEY=sk-rdwr-<new key>
+```
+
+For out-of-path, the variable is `RADWARE_OUT_OF_PATH_API_KEY`. In production,
+change it wherever the secret actually lives - your secret manager, container
+secret, or CI variable.
+
+**Step 3 - restart your application.** The key is read when the model or middleware
+object is created, so a long-running process keeps using the old key until it is
+rebuilt. Restart the process (or re-create the `protected_chat_openai()` model /
+`RadwareAgenticProtection` middleware) for the new key to take effect. There is no
+in-place reload.
+
+**Step 4 - confirm the new key is actually live.** Do not just check that nothing
+broke - the old key would also look fine. Send a request that you expect to be
+blocked, then open **Security Events** in the portal and confirm the Event ID now
+carries the **new agent's** name. Attribution moving is the proof.
+
+**Step 5 - retire the old key.** Disable or delete the previous agent in the portal
+and confirm traffic using the old key no longer succeeds. Both modes are
+fail-closed by default, so a retired key stops traffic rather than letting it
+through unprotected.
+
+> **Never commit the key or put it in source.** Keep it in an environment variable
+> or a secret manager. The connector also refuses a key supplied through inspection
+> call arguments, so it cannot be smuggled in from application input.
+
+## 8. Configuration reference
 
 `protected_chat_openai(...)` - in-path:
 
@@ -570,7 +634,7 @@ set. For in-path it currently shows the client source IP - correlate by Event ID
 Keep **streaming off** (the default) so every response is fully inspected before
 it reaches your application.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 **`openai.APIConnectionError: Connection error.` / TLS or certificate errors.**
 You are probably on a corporate network that intercepts TLS. Install `truststore`
@@ -608,7 +672,7 @@ in-path contract - a block is a normal message. Make sure you are checking
 More scenarios: [troubleshooting.md](troubleshooting.md). Failure behavior and the
 fail-open/fail-close decision: [fail-open-fail-close.md](fail-open-fail-close.md).
 
-## 9. Where to go next
+## 10. Where to go next
 
 Per-framework guides for the surfaces you actually build on -
 [`docs/integrations/`](integrations/README.md): `create_agent`, LangGraph,
