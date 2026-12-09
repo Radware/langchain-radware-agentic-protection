@@ -20,7 +20,7 @@ from .client import (DigesterClient, RadwareInspectionError, Verdict,
 from .inpath import is_blocked_message, protected_chat_openai, resolve_base_url
 from .middleware import RadwareAgenticProtection
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 __all__ = [
     "DigesterClient",
     "RadwareAgenticProtection",

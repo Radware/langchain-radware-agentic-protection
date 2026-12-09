@@ -353,7 +353,7 @@ def run_outofpath():
 def run_failmode():
     from langchain_radware_agentic_protection import (DigesterClient,
                                                       RadwareInspectionError)
-    dead = "https://api.agentic.radwarecto.com:9/llmp/digester/agentic-api"
+    dead = "https://api-agentic-eu.radwarecloud.com:9/llmp/digester/agentic-api"  # nothing listens on port 9
     try:
         DigesterClient(endpoint=dead, timeout_s=3).inspect(UserPrompt="x")
         record("failclose-drill", True, False, detail="allowed while unreachable")

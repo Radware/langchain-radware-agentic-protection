@@ -8,3 +8,6 @@ scripts/reports/
 build/
 dist/
 .pytest_cache/
+
+# Word lock files
+~$*

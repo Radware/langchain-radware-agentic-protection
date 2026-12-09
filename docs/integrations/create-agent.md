@@ -38,6 +38,10 @@ agent = create_agent(
 The middleware inspects: the user prompt (`before_model`, blocks short-circuit
 to end), the model's answer (`after_model`, unsafe answers are removed and
 replaced), and each tool call (`wrap_tool_call`, blocked calls never execute).
+Before each model call it also checks what is new in the conversation, such as a
+tool result: content Radware blocks is replaced in the agent state by a notice
+with the Event ID, so the model never receives it and the conversation goes on.
+With a checkpointer (`thread_id`), verdicts are kept per thread.
 
 ## Validation
 
