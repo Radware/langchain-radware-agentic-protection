@@ -65,9 +65,13 @@ class MiddlewareTests(unittest.TestCase):
         mw, client = self.mw()
         mw.before_model({"messages": [
             HumanMessage("first"), AIMessage("answer"), HumanMessage("second")]}, None)
-        self.assertEqual(client.calls[0]["UserPrompt"], "second")
-        self.assertIn("first", client.calls[0]["UserContext"])
-        self.assertIn("answer", client.calls[0]["UserContext"])
+        # an earlier prompt this process has not seen is checked first (history check)
+        self.assertEqual(client.calls[0]["UserPrompt"],
+                         "Conversation content returned to the agent")
+        prompt_check = client.calls[-1]
+        self.assertEqual(prompt_check["UserPrompt"], "second")
+        self.assertIn("first", prompt_check["UserContext"])
+        self.assertIn("answer", prompt_check["UserContext"])
 
     def test_after_model_blocks_removes_and_replaces(self):
         mw, _ = self.mw(blocked=True)
@@ -150,6 +154,17 @@ class MiddlewareTests(unittest.TestCase):
         mw, _ = self.mw()
         self.assertTrue(hasattr(mw, "awrap_tool_call"))
         self.assertTrue(inspect.iscoroutinefunction(mw.awrap_tool_call))
+
+    def test_endpoint_default_and_override(self):
+        # Radware's EU deployment is the default (0.1.2). endpoint= still sets another one
+        mw = RadwareAgenticProtection(api_key="sk-rdwr-TEST")
+        self.assertEqual(mw.client.endpoint,
+                         "https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api")
+        mw = RadwareAgenticProtection(
+            api_key="sk-rdwr-TEST",
+            endpoint="https://other.example.com/llmp/digester/agentic-api")
+        self.assertEqual(mw.client.endpoint,
+                         "https://other.example.com/llmp/digester/agentic-api")
 
 
 @unittest.skipUnless(HAVE_LANGCHAIN, "langchain not installed")

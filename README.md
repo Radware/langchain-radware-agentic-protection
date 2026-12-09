@@ -1,8 +1,11 @@
 # LangChain x Radware Agentic AI Protection
 
-> **STATUS: live-validated 2026-07-12** against Radware staging - full guardrail
-> + behavioral matrix, both modes: **22 PASS, 2 RADWARE_PORTAL_REVIEW
-> (agent-policy, not connector), 0 failures** (`docs/validation.md`).
+> **0.1.2 (2026-12-09):** the default Radware endpoint is now the EU deployment,
+> `https://api-agentic-eu.radwarecloud.com`, in both modes. Content Radware blocks
+> in the conversation is withheld instead of blocking every later turn. Live-validated
+> on 2026-12-09 against the EU deployment in both modes, key rotation included, every
+> Event ID found in the Radware portal, and on LangChain 1.0 to 1.5
+> (`docs/validation.md`).
 
 Protect agents built with **LangChain 1.x** (`create_agent`, LangGraph, LCEL)
 using **Radware Agentic AI Protection** - AI Guardrails on prompts and
@@ -83,7 +86,7 @@ pip install ".[inpath]"    # in-path (adds langchain-openai)
 pip install .              # out-of-path (no extra dependencies)
 ```
 
-Verify (prints `0.1.0`):
+Verify (prints `0.1.2`):
 
 ```bash
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
@@ -130,7 +133,7 @@ agent = create_agent(
 
 ## How out-of-path maps to LangChain middleware
 
-- `before_model` - inspects the latest user prompt + prior context (prompt stage). A block short-circuits to `end` with the security message.
+- `before_model` - first checks the conversation content that is new since the last check (a tool result, an earlier message), once, before the model gets it. Then it inspects a new user prompt + prior context (prompt stage). A blocked prompt short-circuits to `end` with the security message.
 - `after_model` - inspects the model's final text (response stage). A block removes the unsafe message and replaces it. Tool-planning turns are skipped here (the tool stage owns them).
 - `wrap_tool_call` - inspects `ToolName` + `ArgsInput` against the tool's schema **before** the tool runs; a block returns a security `ToolMessage` and the tool never executes.
 
@@ -138,20 +141,62 @@ agent = create_agent(
 instance in the Radware portal so events correlate. The out-of-path portal
 User Name is populated from this field.
 
+### Blocked content in the conversation
+
+An agent keeps its conversation, tool results included, and sends it to the model
+on every call. When Radware blocks a piece of that conversation (for example a file
+the agent read that holds a password, with Credential & API Keys on Block and
+Report), the middleware replaces it in the agent state with a notice:
+
+```
+[Radware Agentic AI Protection withheld this tool result: the security policy blocked its content (Event ID <id>). The content was not sent to the model.]
+```
+
+The model never receives the blocked content, later checks carry the notice, and
+the conversation goes on. Each piece is checked once, when it first arrives, so a
+running conversation costs one check per new tool result. Verdicts are kept per
+LangGraph thread (else per `user_identifier`) for this process: a block for 24
+hours, an allow for 1 hour. A piece the process does not know is checked again,
+so a conversation saved by a checkpointer before an upgrade recovers on its next
+message. Only a notice the middleware wrote itself is trusted: content that merely
+looks like a notice is checked like anything else. A prompt that Radware blocks is
+stopped as before, and withheld from the later turns of that conversation. History
+checks run with the prompt stage.
+`withhold_history=False` restores the 0.1.1 behaviour.
+
 ## Get a key
 
 At [console.radwarecloud.com](https://console.radwarecloud.com) create a
 **Homegrown Agent** - In-Path Enforcement (choose your provider) for in-path,
 or Out-of-Path for out-of-path - and copy the `sk-rdwr-...` key (**shown once**).
 
+## Radware endpoint
+
+Both modes call Radware's EU deployment, `https://api-agentic-eu.radwarecloud.com`,
+over HTTPS on port 443. Allow that from the machine that runs your agent, directly or
+through your proxy. Set another endpoint only when Radware tells you that your account
+is served by another Radware deployment, and use the address Radware gives you:
+
+```python
+model = protected_chat_openai(model="gpt-4o", host="https://<endpoint from Radware>")
+```
+
+```python
+RadwareAgenticProtection(user_identifier="support-agent-prod-1",
+                         endpoint="https://<endpoint from Radware>/llmp/digester/agentic-api")
+```
+
 ## Repo layout
 
 - `src/langchain_radware_agentic_protection/` - the package (`client.py` digester,
-  `middleware.py` out-of-path, `inpath.py` in-path helpers).
+  `middleware.py` out-of-path, `history.py` blocked content in the conversation,
+  `inpath.py` in-path helpers).
 - `docs/` - platform analysis, customer guide, per-surface integration guides
   (`docs/integrations/`), troubleshooting, fail-open/fail-close, validation.
 - `examples/` - runnable in-path and out-of-path agents.
 - `scripts/validate_live.py` - the live matrix (internal SE tooling).
+- `scripts/validate_history.py` - the live before and after check of blocked content
+  in the conversation (internal SE tooling).
 - `tests/` - unit tests (verdict normalization, block detection, middleware wiring).
 
 ## Test

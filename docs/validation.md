@@ -1,5 +1,31 @@
 # Validation evidence
 
+## 0.1.2 release validation 2026-12-09
+
+Run from a new virtual environment with `pip install ".[inpath]"`, the way a customer
+installs it, with **no endpoint set**: the connector used its default, Radware's EU
+deployment `https://api-agentic-eu.radwarecloud.com`, in both modes. Windows 11,
+Python 3.13, LangChain 1.5.3, LangGraph 1.3.0. The keys were only in
+`RADWARE_IN_PATH_API_KEY` and `RADWARE_OUT_OF_PATH_API_KEY`.
+
+| Area | What ran | Result |
+|---|---|---|
+| Unit tests | 71 tests | **PASS** - 71 passed on LangChain 1.5.3 and on LangChain 1.3.13. Earlier 0.1.2 rounds passed on LangChain 1.0 to 1.5, Python 3.11 to 3.14 |
+| In-path guardrails | `protected_chat_openai`: a benign prompt, a prompt injection, hostile content, a competitor comparison | **PASS** - benign answered, the other three blocked, each with an Event ID |
+| In-path Behavioral | A tool call forced after a poisoned invoice | **PASS** - blocked (Behavioral Protection, Indirect Prompt Injection) |
+| Out-of-path | The middleware in a real `create_agent` loop: a benign prompt, a prompt injection, a benign tool call, an exfiltration tool call after a poisoned ticket, sync and async | **PASS** - benign answered, the injection blocked, the exfiltration tool call blocked before it ran, under `invoke` and `ainvoke` |
+| Blocked content in the conversation | The agent reads a file Radware blocks, then the user writes "hi" | **PASS** - the file is withheld with a notice, the model never receives it, "hi" is answered, and a later prompt injection in the same conversation is still blocked. Content shaped like the notice is checked and withheld |
+| Fail-mode drills | An unreachable endpoint | **PASS** - fail-close raised, fail-open allowed and flagged `inspection_failed` |
+| Key rotation, out-of-path | One process per key, the key changed only in `RADWARE_OUT_OF_PATH_API_KEY` | **PASS** - the Event ID moved from the first agent to the second. A middleware built before the change kept the old key until it was re-created. An unknown key failed closed (HTTP 401) |
+| Key rotation, in-path | The same with `RADWARE_IN_PATH_API_KEY` | **PASS** - the Event ID moved to the second agent. An unknown key was refused (403 invalid Radware API key) |
+| Portal | Every Event ID of the round, looked up in Security Events | **PASS** - 20 of 20 found, all Block and Report |
+
+The earlier 0.1.2 rounds (2026-12-02 and 2026-12-03) also proved, before and after the
+change: with 0.1.1 a file holding a credential blocked every later message of the
+conversation; with 0.1.2 it is withheld and the conversation goes on; a conversation saved
+by a checkpointer on 0.1.1 recovers in a new process; a pasted connection string is
+blocked and withheld from the later turns.
+
 ## Re-validation + key rotation 2026-08-19
 
 Run from a **fresh clone of the published repo** and a new virtual environment, the

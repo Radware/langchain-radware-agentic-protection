@@ -11,6 +11,10 @@ provider name. `protected_chat_openai()` builds a ChatOpenAI against the
 `openai` segment (the common case); pass `provider=` to target another segment
 and pair it with the chat model class that speaks that provider's API.
 
+The default host is Radware's EU deployment,
+https://api-agentic-eu.radwarecloud.com. Pass `host=` only for an account that
+Radware serves from another deployment.
+
 `protected_chat_openai()` builds a correctly-configured ChatOpenAI so users
 don't hand-assemble the base URL (trailing slashes / double /v1 are the
 classic footguns). Requires the `langchain-openai` package.
@@ -21,7 +25,7 @@ from __future__ import annotations
 import os
 import re
 
-DEFAULT_IN_PATH_HOST = "https://api.agentic.radwarecto.com"
+DEFAULT_IN_PATH_HOST = "https://api-agentic-eu.radwarecloud.com"
 BLOCK_ID = "chatcmpl-block"
 BLOCK_TEXT_PREFIX = "Security block"
 

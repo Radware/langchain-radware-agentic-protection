@@ -11,8 +11,16 @@ once at agent creation in the Radware portal.
 - Wrong key or wrong mode (an out-of-path key used in-path, or vice versa).
 - In-path fails **closed**: if Radware is unreachable the model call raises -
   nothing runs unprotected. Check network egress to
-  `api.agentic.radwarecto.com:443`.
+  `api-agentic-eu.radwarecloud.com:443`, or to the endpoint you set with `host=`.
 - `langchain-openai` not installed - `pip install "langchain-radware-agentic-protection[inpath]"`.
+
+## `HTTP Error 401: Unauthorized` (out-of-path) or `403 - invalid Radware API key` (in-path)
+
+The Radware deployment the connector calls does not know the key. Check that the
+variable holds the whole `sk-rdwr-...` key of this agent. If it does, your account may
+be served by another Radware deployment: ask Radware for its endpoint and pass it with
+`host=` (in-path) or `endpoint=` (out-of-path), as section 8 of the
+[customer guide](customer-guide.md) shows.
 
 ## A prompt I expected to be blocked was allowed
 
@@ -48,6 +56,23 @@ completion id `chatcmpl-block`; the Event ID also arrives in the
 `Event: <id>` in the security message, and the verdict object carries
 `event_id`. Out-of-path events show your `user_identifier` as the User Name;
 in-path currently shows the client source IP.
+
+## The agent says a tool result was withheld (out-of-path)
+
+Radware blocked the content of that tool result, for example a file that holds a
+password with Credential & API Keys on Block and Report. Before the next model
+call the middleware replaced it in the agent state with a notice that carries the
+Event ID, so the model never received the content and the conversation went on.
+Search for that Event ID in Security Events to see which guardrail fired. In Logs,
+the block shows on the **Tool Output** step.
+
+## Every message of a conversation is blocked after the agent read a file
+
+Version 0.1.1 and earlier sent the whole conversation as context with every check
+and kept a blocked tool result in it, so every later prompt and tool call of that
+conversation was blocked, a plain "hi" included. Upgrade to 0.1.2 or later. A
+conversation saved by a checkpointer recovers on its next message: the stored tool
+result is checked once and replaced by the notice.
 
 ## `after_model` didn't catch a tool-planning turn
 

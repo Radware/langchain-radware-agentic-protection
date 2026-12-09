@@ -1,9 +1,11 @@
 """Radware Agentic AI Protection - out-of-path inspection client (digester).
 
 Contract (radware-agentic-protection-api skill):
-- POST https://api.agentic.radwarecto.com/llmp/digester/agentic-api with the
-  key in the JSON BODY (`ApiKey`), no Authorization header. Bodies are
-  secret-bearing: never log them; redact every error surface.
+- POST <endpoint> with the key in the JSON BODY (`ApiKey`), no Authorization
+  header. The default endpoint is Radware's EU deployment,
+  https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api. Pass
+  `endpoint=` only for an account that Radware serves from another deployment.
+  Bodies are secret-bearing: never log them; redact every error surface.
 - Verdict casing varies: IsBlocked/isBlocked, EventId/eventId - normalize once.
 - Missing or non-boolean IsBlocked is a FAILURE routed through the fail-mode
   decision, never an allow. Never retry after a policy block.
@@ -25,7 +27,7 @@ from dataclasses import dataclass
 
 logger = logging.getLogger("langchain_radware_agentic_protection")
 
-DEFAULT_DIGESTER_URL = "https://api.agentic.radwarecto.com/llmp/digester/agentic-api"
+DEFAULT_DIGESTER_URL = "https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api"
 DEFAULT_TIMEOUT_S = 30.0
 
 _SECRET_PATTERNS = (

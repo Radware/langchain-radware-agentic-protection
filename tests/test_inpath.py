@@ -13,12 +13,13 @@ from langchain_radware_agentic_protection.inpath import (  # noqa: E402
 
 class BaseUrlTests(unittest.TestCase):
     def test_default(self):
+        # Radware's EU deployment is the default (0.1.2)
         self.assertEqual(resolve_base_url(),
-                         "https://api.agentic.radwarecto.com/v1/openai")
+                         "https://api-agentic-eu.radwarecloud.com/v1/openai")
 
     def test_provider_segment(self):
         self.assertEqual(resolve_base_url(provider="anthropic"),
-                         "https://api.agentic.radwarecto.com/v1/anthropic")
+                         "https://api-agentic-eu.radwarecloud.com/v1/anthropic")
 
     def test_trailing_slashes_trimmed(self):
         self.assertEqual(resolve_base_url("https://staging.example.com///"),
@@ -39,7 +40,7 @@ class BaseUrlTests(unittest.TestCase):
 
     def test_provider_sanitized(self):
         self.assertEqual(resolve_base_url(provider="cus tom/../x"),
-                         "https://api.agentic.radwarecto.com/v1/customx")
+                         "https://api-agentic-eu.radwarecloud.com/v1/customx")
 
     def test_https_required(self):
         with self.assertRaises(ValueError):

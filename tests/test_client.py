@@ -58,6 +58,16 @@ class VerdictTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DigesterClient(api_key="sk-rdwr-TEST", fail_mode="yolo")
 
+    def test_default_endpoint_is_eu(self):
+        # Radware's EU deployment is the default (0.1.2)
+        self.assertEqual(DigesterClient(api_key="sk-rdwr-TEST").endpoint,
+                         "https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api")
+
+    def test_endpoint_override_kept(self):
+        client = DigesterClient(api_key="sk-rdwr-TEST",
+                                endpoint=" https://other.example.com/llmp/digester/agentic-api/ ")
+        self.assertEqual(client.endpoint, "https://other.example.com/llmp/digester/agentic-api")
+
     def test_key_required(self):
         import os
         old = os.environ.pop("RADWARE_OUT_OF_PATH_API_KEY", None)

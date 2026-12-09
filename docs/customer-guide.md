@@ -49,7 +49,7 @@ Both modes block malicious tool calls before they execute.
 segment:
 
 ```
-https://api.agentic.radwarecto.com/v1/<provider>     # openai | anthropic | google | <your-custom-provider>
+https://api-agentic-eu.radwarecloud.com/v1/<provider>     # openai | anthropic | google | <your-custom-provider>
 ```
 
 Radware forwards to the provider you configured for that agent in the portal
@@ -79,7 +79,10 @@ before relying on it in production.
    troubleshooting). Section 4 shows how to check your version and what to install
    if you do not have Python yet.
 4. **Git**, to download the code. Section 4 covers installing it.
-5. **For out-of-path only:** an API key for your own LLM provider (for example
+5. **Outbound HTTPS** from the machine that runs your agent to
+   `api-agentic-eu.radwarecloud.com` on port 443, directly or through your proxy.
+   Both modes call Radware there (section 8 says when to use another endpoint).
+6. **For out-of-path only:** an API key for your own LLM provider (for example
    `OPENAI_API_KEY`), because out-of-path leaves your model path untouched.
 
 ## 4. Install
@@ -150,7 +153,7 @@ pip install .
 The first is for **in-path** (it also installs `langchain-openai`). The second is
 for **out-of-path only**.
 
-**Step 6 - confirm it installed.** This should print `0.1.0`:
+**Step 6 - confirm it installed.** This should print `0.1.2`:
 
 ```powershell
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
@@ -236,7 +239,7 @@ pip install .
 The first is for **in-path** (it also installs `langchain-openai`). The second is
 for **out-of-path only**.
 
-**Step 7 - confirm it installed.** This should print `0.1.0`:
+**Step 7 - confirm it installed.** This should print `0.1.2`:
 
 ```bash
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
@@ -298,7 +301,7 @@ setting your key). The commands are identical on macOS.
 | activate | Pointed this terminal window at that private environment |
 | `pip install ".[inpath]"` | Installed the connector plus the in-path model library |
 | `pip install .` | Installed the connector alone (out-of-path) |
-| version print | Confirmed the package imports - expect `0.1.0` |
+| version print | Confirmed the package imports - expect `0.1.2` |
 | `pytest -q` | Ran the connector's own tests - expect `41 passed` |
 | key export | Gave this window the credential the connector reads at startup |
 
@@ -513,6 +516,20 @@ That is the whole integration. The middleware inspects three stages automaticall
 the **prompt** before the model, the **response** after the model (a blocked
 response is replaced), and **every tool call** before it executes.
 
+**Blocked content in the conversation.** Your agent keeps its conversation, tool
+results included, and sends it to the model on every call. Before each model call
+the middleware checks what is new in the conversation (a tool result, for example a
+file the agent just read). If Radware blocks it, the middleware replaces it in the
+agent state with this notice, and the conversation goes on:
+
+```
+[Radware Agentic AI Protection withheld this tool result: the security policy blocked its content (Event ID <id>). The content was not sent to the model.]
+```
+
+The model never receives the blocked content, and the next messages of the
+conversation are checked as usual. A prompt that Radware blocks is stopped and is
+also withheld from the later turns of that conversation.
+
 ### For reference - what the demo in Part 1 contains
 
 You do not need to type this in; it is already in the repository:
@@ -562,6 +579,9 @@ in your output. You should see the guardrail or behavioral policy that fired.
 
 For out-of-path, the portal's **User Name** column shows the `user_identifier` you
 set. For in-path it currently shows the client source IP - correlate by Event ID.
+
+A withheld tool result is a Security Event too. Search for the Event ID in the
+notice. In **Logs**, the block shows on the **Tool Output** step of that check.
 
 ## 7. Rotate your key
 
@@ -619,7 +639,7 @@ through unprotected.
 | `model` | `"gpt-4o"` | Any model your Radware agent forwards to |
 | `api_key` | from env | Or set `RADWARE_IN_PATH_API_KEY` |
 | `api_key_env` | `RADWARE_IN_PATH_API_KEY` | Change the variable name if you prefer |
-| `host` | Radware in-path host | Override for a private/staging endpoint |
+| `host` | `https://api-agentic-eu.radwarecloud.com` | Radware's EU deployment. Change it only as described below |
 | `provider` | `"openai"` | Provider segment of the Radware base URL |
 | `**kwargs` | - | Passed to `ChatOpenAI` (`temperature`, etc.) |
 
@@ -630,9 +650,26 @@ through unprotected.
 | `user_identifier` | - | **Set this.** Identifies the agent instance in the portal |
 | `model_to_use` | - | Metadata for the inspection request |
 | `fail_mode` | `"close"` | `close` = block if Radware is unreachable. `open` is an explicit, logged opt-in |
+| `withhold_history` | `True` | Replace conversation content Radware blocks with a notice, so the conversation goes on. `False` keeps the earlier behaviour, where a blocked file in the conversation blocked every later step |
+| `endpoint` | `https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api` | Radware's EU deployment. Change it only as described below |
 
 Keep **streaming off** (the default) so every response is fully inspected before
 it reaches your application.
+
+**Radware endpoint.** Both modes use Radware's EU deployment,
+`https://api-agentic-eu.radwarecloud.com`, unless you set another endpoint. Set one
+only when Radware tells you that your account is served by another Radware
+deployment, and use the address Radware gives you. In-path takes the address
+itself. Out-of-path takes it with the path `/llmp/digester/agentic-api`:
+
+```python
+model = protected_chat_openai(model="gpt-4o", host="https://<endpoint from Radware>")
+```
+
+```python
+RadwareAgenticProtection(user_identifier="support-agent-prod-1",
+                         endpoint="https://<endpoint from Radware>/llmp/digester/agentic-api")
+```
 
 ## 9. Troubleshooting
 
@@ -661,9 +698,26 @@ the key you exported is the Radware key (`sk-rdwr-...`), not your provider key.
 **`No Radware in-path key`.** The environment variable is not set in the shell
 that runs Python. Re-export it, or pass `api_key=` explicitly.
 
+**`HTTP Error 401: Unauthorized` (out-of-path) or `Error code: 403 - invalid Radware
+API key` (in-path).** The Radware deployment the connector calls does not know your
+key. Check that the variable holds the whole `sk-rdwr-...` key of this agent. If it
+does, your account may be served by another Radware deployment: ask Radware for its
+endpoint and set it as section 8 shows.
+
 **Out-of-path: the tool still executed.** Confirm Behavioral Protection is enabled
 and set to Block and Report for that agent, and that you passed the middleware into
 `create_agent(..., middleware=[...])`.
+
+**Out-of-path: the agent says a tool result was withheld.** Radware blocked the
+content of that tool result, for example a file that holds a password with
+Credential & API Keys on Block and Report. The model received the notice instead
+of the content. Find the Event ID from the notice in Security Events to see which
+guardrail fired.
+
+**Out-of-path: every message of a conversation is blocked after the agent read a
+file.** Version 0.1.1 and earlier kept a blocked tool result in the conversation,
+so every later check carried it. Upgrade to 0.1.2 or later. A conversation saved
+by a checkpointer recovers on its next message.
 
 **A blocked prompt raised an exception instead of returning text.** That is not the
 in-path contract - a block is a normal message. Make sure you are checking
