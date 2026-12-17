@@ -1,5 +1,10 @@
 # LangChain x Radware Agentic AI Protection
 
+> **0.1.3 (2026-12-17):** out-of-path sends the Radware key only in the
+> `Authorization: Bearer` header, never in the request body (a key in the body is
+> Radware's old API). Nothing changes in your code or configuration. Live-validated
+> on 2026-12-17 against the EU deployment (`docs/validation.md`).
+>
 > **0.1.2 (2026-12-09):** the default Radware endpoint is now the EU deployment,
 > `https://api-agentic-eu.radwarecloud.com`, in both modes. Content Radware blocks
 > in the conversation is withheld instead of blocking every later turn. Live-validated
@@ -86,7 +91,7 @@ pip install ".[inpath]"    # in-path (adds langchain-openai)
 pip install .              # out-of-path (no extra dependencies)
 ```
 
-Verify (prints `0.1.2`):
+Verify (prints `0.1.3`):
 
 ```bash
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"

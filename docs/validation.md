@@ -1,5 +1,26 @@
 # Validation evidence
 
+## 0.1.3 release validation 2026-12-17
+
+0.1.3 sends the out-of-path Radware key only in the `Authorization: Bearer` header, never
+in the request body. Run from a new virtual environment with `pip install ".[inpath]"`, the
+way a customer installs it, with **no endpoint set** (Radware's EU deployment). Windows 11,
+Python 3.13, LangChain 1.7.0, LangGraph 1.3.4. The key was only in
+`RADWARE_OUT_OF_PATH_API_KEY`. Every request the connector sent was recorded: each one
+carried the key in the Authorization header, and no request body carried an `ApiKey` field
+or the key.
+
+| Area | What ran | Result |
+|---|---|---|
+| Unit tests | 75 tests, 4 of them new: the request on the wire carries the key in the Authorization header and none in the body, also when the caller supplies `ApiKey` or `apiKey` in any casing, and an HTTP 401 fails closed without the key in the message | **PASS** - 75 passed on LangChain 1.7.0 and on LangChain 1.3.13 |
+| Out-of-path | The middleware in a real `create_agent` loop: a benign prompt, a benign tool call, a prompt injection | **PASS** - the benign prompt and the tool call answered, the injection blocked at the prompt stage with an Event ID before the model ran |
+| An unknown key | A made-up key, with fail-close and with fail-open | **PASS** - HTTP 401. Fail-close raised before the model ran, fail-open answered and logged the failure |
+| Key rotation, out-of-path | The key changed only in `RADWARE_OUT_OF_PATH_API_KEY` | **PASS** - once the middleware was re-created, the Event ID moved to the second agent. A middleware built before the change kept the old key |
+| Portal | Every Event ID of the round, looked up in Security Events | **PASS** - 4 of 4 found, all Block and Report |
+
+In-path, the conversation-history handling and the Behavioral cases have no code change in
+0.1.3. Their evidence is the 0.1.2 round below.
+
 ## 0.1.2 release validation 2026-12-09
 
 Run from a new virtual environment with `pip install ".[inpath]"`, the way a customer
