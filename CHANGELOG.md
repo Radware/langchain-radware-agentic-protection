@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.1.3] - 2026-12-17
+
+### Changed
+- **Out-of-path: the Radware key goes only in the `Authorization: Bearer` header.**
+  0.1.2 sent it in the request body (`ApiKey`) with no Authorization header. Radware's
+  API for homegrown agents takes the key in the header, and a key in the body is its old
+  API. Nothing changes in your code or configuration: the key
+  still comes from `RADWARE_OUT_OF_PATH_API_KEY` or `api_key=`.
+  - A caller-supplied `ApiKey` or `apiKey` in the inspection fields is still dropped,
+    now in any casing, so no key ever travels in a request body.
+  - Error messages stay redacted (Bearer values, `sk-` keys, `"apikey"` fields).
+  - In-path is unchanged. It always sent the key as a Bearer header (the OpenAI SDK's
+    `api_key`).
+- The package version is 0.1.3 in `pyproject.toml` and `__version__`.
+- The deployment guide's install steps expect 0.1.3 and 75 passed tests (Markdown,
+  DOCX, and the PDF attached to the release).
+
+### Validated
+- 75 unit tests (was 71). New: the request that goes on the wire carries the key in the
+  Authorization header and none in the body, also when the caller supplies one, and an
+  HTTP 401 fails closed without the key in the message.
+- Live on the EU deployment on 2026-12-17, a new install on Python 3.13 with LangChain
+  1.7.0 and LangGraph 1.3.4, no endpoint set: the middleware in a `create_agent` loop
+  answered a benign prompt and a benign tool call, and blocked a prompt injection with an
+  Event ID. A made-up key got HTTP 401 and failed closed (fail-open answered and logged
+  the failure). Key rotation through `RADWARE_OUT_OF_PATH_API_KEY` moved the Event IDs to
+  the new agent, and a middleware built before the change kept its key until it was
+  re-created. Every request carried the key in the header only.
+
 ## [0.1.2] - 2026-12-09
 
 ### Fixed

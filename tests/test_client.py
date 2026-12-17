@@ -1,9 +1,12 @@
 """DigesterClient unit tests - no network, no langchain required."""
 
+import io
 import json
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -24,6 +27,33 @@ def make_client(status=200, body=None, raise_exc=None, capture=None, **kw):
 
     client._post = fake_post
     return client
+
+
+class _FakeResponse:
+    def __init__(self, status, text):
+        self.status = status
+        self._text = text
+
+    def read(self):
+        return self._text.encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def on_the_wire(seen, raise_exc=None, body=None):
+    """Patch urlopen so inspect() runs through the real _post. The Request
+    object that would go on the wire lands in seen["req"]."""
+    def fake_urlopen(req, timeout=None):
+        seen["req"] = req
+        if raise_exc:
+            raise raise_exc
+        return _FakeResponse(200, json.dumps(
+            body if body is not None else {"IsBlocked": False, "EventId": ""}))
+    return mock.patch("urllib.request.urlopen", fake_urlopen)
 
 
 class VerdictTests(unittest.TestCase):
@@ -78,12 +108,68 @@ class VerdictTests(unittest.TestCase):
             if old:
                 os.environ["RADWARE_OUT_OF_PATH_API_KEY"] = old
 
-    def test_caller_key_overridden_and_body_shape(self):
+    def test_caller_key_dropped_and_body_shape(self):
+        # The body never carries a key, the caller's included (0.1.3).
         cap = {}
         make_client(body={"IsBlocked": False, "EventId": ""}, capture=cap).inspect(
-            UserPrompt="hi", ApiKey="sk-rdwr-EVIL", ToolName=None)
-        self.assertEqual(cap["payload"]["ApiKey"], "sk-rdwr-TEST")
+            UserPrompt="hi", ApiKey="sk-rdwr-EVIL", apiKey="x", ToolName=None)
+        self.assertNotIn("ApiKey", cap["payload"])
+        self.assertNotIn("apiKey", cap["payload"])
+        self.assertEqual(cap["payload"]["UserPrompt"], "hi")
         self.assertNotIn("ToolName", cap["payload"])  # None fields dropped
+
+    def test_caller_key_any_casing_dropped(self):
+        cap = {}
+        make_client(body={"IsBlocked": False, "EventId": ""}, capture=cap).inspect(
+            UserPrompt="hi", APIKEY="sk-rdwr-EVIL", apikey="y")
+        self.assertEqual([k for k in cap["payload"] if k.lower() == "apikey"], [])
+
+    def test_key_only_in_authorization_header(self):
+        # Radware's API since 2026-12: the key goes ONLY in
+        # Authorization: Bearer. A body ApiKey is the old API.
+        seen = {}
+        client = DigesterClient(api_key="sk-rdwr-TEST")
+        with on_the_wire(seen):
+            v = client.inspect(UserPrompt="hi", UserIdentifier="u-1")
+        self.assertFalse(v.is_blocked)
+        req = seen["req"]
+        self.assertEqual(req.get_method(), "POST")
+        self.assertEqual(req.full_url, client.endpoint)
+        self.assertEqual(req.get_header("Authorization"), "Bearer sk-rdwr-TEST")
+        self.assertEqual(req.get_header("Content-type"), "application/json")
+        sent = json.loads(req.data.decode())
+        self.assertEqual(sent, {"UserPrompt": "hi", "UserIdentifier": "u-1"})
+        self.assertNotIn(b"sk-rdwr", req.data)
+
+    def test_caller_key_never_reaches_the_wire(self):
+        seen = {}
+        client = DigesterClient(api_key="sk-rdwr-TEST")
+        with on_the_wire(seen):
+            client.inspect(UserPrompt="hi", ToolName="lookup", ArgsInput={"id": 1},
+                           ApiKey="sk-rdwr-EVIL", apiKey="sk-rdwr-EVIL2")
+        req = seen["req"]
+        self.assertEqual(req.get_header("Authorization"), "Bearer sk-rdwr-TEST")
+        self.assertNotIn(b"sk-rdwr", req.data)
+        self.assertNotIn("ApiKey", json.loads(req.data.decode()))
+
+    def test_unknown_key_401_fails_without_leaking_the_key(self):
+        # EU answers HTTP 401 for a key it does not know: never an allow.
+        def http_401():
+            return urllib.error.HTTPError(
+                "https://api-agentic-eu.radwarecloud.com/llmp/digester/agentic-api",
+                401, "Unauthorized", {}, io.BytesIO(b'{"message":"radware key not found"}'))
+        seen = {}
+        client = DigesterClient(api_key="sk-rdwr-TEST")
+        with on_the_wire(seen, raise_exc=http_401()):
+            with self.assertRaises(RadwareInspectionError) as ctx:
+                client.inspect(UserPrompt="x")
+        self.assertIn("401", str(ctx.exception))
+        self.assertNotIn("sk-rdwr-TEST", str(ctx.exception))
+        client = DigesterClient(api_key="sk-rdwr-TEST", fail_mode="open")
+        with on_the_wire(seen, raise_exc=http_401()):
+            v = client.inspect(UserPrompt="x")
+        self.assertFalse(v.is_blocked)
+        self.assertTrue(v.inspection_failed)
 
     def test_empty_payload_rejected(self):
         with self.assertRaises(ValueError):

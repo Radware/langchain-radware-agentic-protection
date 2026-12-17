@@ -153,13 +153,13 @@ pip install .
 The first is for **in-path** (it also installs `langchain-openai`). The second is
 for **out-of-path only**.
 
-**Step 6 - confirm it installed.** This should print `0.1.2`:
+**Step 6 - confirm it installed.** This should print `0.1.3`:
 
 ```powershell
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
 ```
 
-**Step 7 (recommended) - run the test suite.** It should report **41 passed**:
+**Step 7 (recommended) - run the test suite.** It should report **75 passed**:
 
 ```powershell
 pip install pytest
@@ -239,13 +239,13 @@ pip install .
 The first is for **in-path** (it also installs `langchain-openai`). The second is
 for **out-of-path only**.
 
-**Step 7 - confirm it installed.** This should print `0.1.2`:
+**Step 7 - confirm it installed.** This should print `0.1.3`:
 
 ```bash
 python -c "import langchain_radware_agentic_protection as m; print(m.__version__)"
 ```
 
-**Step 8 (recommended) - run the test suite.** It should report **41 passed**:
+**Step 8 (recommended) - run the test suite.** It should report **75 passed**:
 
 ```bash
 pip install pytest
@@ -301,8 +301,8 @@ setting your key). The commands are identical on macOS.
 | activate | Pointed this terminal window at that private environment |
 | `pip install ".[inpath]"` | Installed the connector plus the in-path model library |
 | `pip install .` | Installed the connector alone (out-of-path) |
-| version print | Confirmed the package imports - expect `0.1.2` |
-| `pytest -q` | Ran the connector's own tests - expect `41 passed` |
+| version print | Confirmed the package imports - expect `0.1.3` |
+| `pytest -q` | Ran the connector's own tests - expect `75 passed` |
 | key export | Gave this window the credential the connector reads at startup |
 
 > **Reopening the terminal later?** The install persists, but the activation and

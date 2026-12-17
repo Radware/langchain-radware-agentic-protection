@@ -29,9 +29,10 @@ the documentation. Findings in those are in scope.
   and `RadwareAgenticProtection()` both read from the environment by default, so
   the key never needs to appear in source.
 - **Never commit a real key** to source, notebooks, screenshots, or issues.
-- Out-of-path requests carry the key **in the request body** (`ApiKey`), so an
-  out-of-path request body is secret-bearing: never log raw request bodies. The
-  connector's diagnostics redact secrets - keep it that way if you extend them.
+- Both modes send the key **only in the `Authorization: Bearer` header**, never in
+  a request body (out-of-path since 0.1.3). Request headers are therefore
+  secret-bearing: never log raw request headers. The connector's diagnostics redact
+  secrets - keep it that way if you extend them.
 
 ## Enforcement behaviour worth knowing
 
